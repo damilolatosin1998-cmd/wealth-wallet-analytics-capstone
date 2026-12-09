@@ -1,0 +1,81 @@
+-- =============================================================
+-- Use Case 8: DAX measures
+-- Pattern: selected-month and prior-month measures capture the month
+-- in a VAR first, then REMOVEFILTERS(dim_month) so the month slicer
+-- cannot conflict with the month being asked for. (Writing
+-- dim_month[month_end] = [Selected Month End] directly would
+-- re-evaluate the measure per row and always return TRUE.)
+-- =============================================================
+
+AUM = SUM ( fact_aum_monthly[aum] )
+
+AUM Selected Month =
+VAR m = [Selected Month End]
+RETURN
+    CALCULATE (
+        [AUM],
+        REMOVEFILTERS ( dim_month ),
+        dim_month[month_end] = m
+    )
+
+AUM Prior Month =
+VAR p = EOMONTH ( [Selected Month End], -1 )
+RETURN
+    CALCULATE (
+        [AUM],
+        REMOVEFILTERS ( dim_month ),
+        dim_month[month_end] = p
+    )
+
+AUM MoM % =
+DIVIDE ( [AUM Selected Month] - [AUM Prior Month], [AUM Prior Month] )
+
+// ---------- Active investors ----------
+Active Investors = SUM ( fact_investors_monthly[active_investors] )
+
+Active Investors Selected Month =
+VAR m = [Selected Month End]
+RETURN
+    CALCULATE (
+        [Active Investors],
+        REMOVEFILTERS ( dim_month ),
+        dim_month[month_end] = m
+    )
+
+Active Investors Prior Month =
+VAR p = EOMONTH ( [Selected Month End], -1 )
+RETURN
+    CALCULATE (
+        [Active Investors],
+        REMOVEFILTERS ( dim_month ),
+        dim_month[month_end] = p
+    )
+
+Active Investors Change =
+[Active Investors Selected Month] - [Active Investors Prior Month]
+
+// ---------- Net deposits ----------
+Deposits    = SUM ( fact_cashflow_monthly[deposits] )
+Withdrawals = SUM ( fact_cashflow_monthly[withdrawals] )
+Net Deposits = [Deposits] - [Withdrawals]
+
+Net Deposits Selected Month =
+VAR m = [Selected Month End]
+RETURN
+    CALCULATE (
+        [Net Deposits],
+        REMOVEFILTERS ( dim_month ),
+        dim_month[month_end] = m
+    )
+
+Net Deposits Prior Month =
+VAR p = EOMONTH ( [Selected Month End], -1 )
+RETURN
+    CALCULATE (
+        [Net Deposits],
+        REMOVEFILTERS ( dim_month ),
+        dim_month[month_end] = p
+    )
+
+Net Deposits Change =
+[Net Deposits Selected Month] - [Net Deposits Prior Month]
